@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengubah Format Teks (Text Case Converter)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-primary-500 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-primary-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="type" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white leading-none">TextTransform</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Alat Pengubah Format Teks Lengkap</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="themeToggle" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-all">
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
+        
+        <!-- Toast Notification Container -->
+        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- Textarea Card -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col transition-all focus-within:ring-2 focus-within:ring-primary-500/50 focus-within:border-primary-500">
+            <!-- Toolbar Top -->
+            <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600">
+                        <i data-lucide="align-left" class="w-3.5 h-3.5 text-primary-500"></i>
+                        Area Teks
+                    </span>
+                    <button id="sampleBtn" class="text-primary-600 dark:text-primary-400 hover:underline px-2 py-1">
+                        Isi Contoh Teks
+                    </button>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-1.5">
+                    <button id="undoBtn" disabled title="Urungkan (Undo)" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors">
+                        <i data-lucide="undo-2" class="w-4 h-4"></i>
+                    </button>
+                    <button id="copyBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium shadow-sm transition-all active:scale-95">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin Teks</span>
+                    </button>
+                    <button id="downloadBtn" title="Unduh sebagai .txt" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+                    <button id="clearBtn" title="Hapus Semua" class="p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Input Textarea -->
+            <textarea 
+                id="textInput" 
+                rows="7" 
+                placeholder="Ketik atau tempel (paste) teks Anda di sini..." 
+                class="w-full p-4 sm:p-5 bg-transparent border-0 focus:ring-0 resize-y text-base sm:text-lg leading-relaxed placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none"
+            ></textarea>
+
+            <!-- Stats Bar -->
+            <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                    <div>Karakter: <strong id="charCount" class="text-slate-800 dark:text-slate-200 font-semibold">0</strong></div>
+                    <div>Tanpa Spasi: <strong id="charNoSpaceCount" class="text-slate-800 dark:text-slate-200 font-semibold">0</strong></div>
+                    <div>Kata: <strong id="wordCount" class="text-slate-800 dark:text-slate-200 font-semibold">0</strong></div>
+                    <div>Kalimat: <strong id="sentenceCount" class="text-slate-800 dark:text-slate-200 font-semibold">0</strong></div>
+                    <div>Baris: <strong id="lineCount" class="text-slate-800 dark:text-slate-200 font-semibold">0</strong></div>
+                </div>
+                <div id="activeModeBadge" class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    Siap digunakan
+                </div>
+            </div>
+        </div>
+
+        <!-- Conversion Controls Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            
+            <!-- Category 1: Huruf & Kapitalisasi -->
+            <div class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100 pb-2 border-b border-slate-100 dark:border-slate-700">
+                    <i data-lucide="case-sensitive" class="w-4 h-4 text-primary-500"></i>
+                    <h2>Format Huruf Umum</h2>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                    <button onclick="transformText('upper')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">HURUF KAPITAL</div>
+                        <div class="text-[11px] text-slate-400">UPPERCASE SEMUA</div>
+                    </button>
+                    
+                    <button onclick="transformText('lower')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">huruf kecil</div>
+                        <div class="text-[11px] text-slate-400">lowercase semua</div>
+                    </button>
+
+                    <button onclick="transformText('sentence')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">Huruf awal kalimat</div>
+                        <div class="text-[11px] text-slate-400">Sentence case</div>
+                    </button>
+
+                    <button onclick="transformText('title')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">Kapital Setiap Kata</div>
+                        <div class="text-[11px] text-slate-400">Title Case / Capitalize</div>
+                    </button>
+
+                    <button onclick="transformText('alternating')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">hUrUf bErGaNtIaN</div>
+                        <div class="text-[11px] text-slate-400">aLtErNaTiNg cAsE</div>
+                    </button>
+
+                    <button onclick="transformText('inverse')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-primary-50 dark:bg-slate-700/50 dark:hover:bg-primary-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-primary-300 dark:hover:border-primary-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-primary-600 dark:group-hover:text-primary-400">bALIK kAPITALISASI</div>
+                        <div class="text-[11px] text-slate-400">iNVERSE cASE</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category 2: Format Pemrograman (Developer) -->
+            <div class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100 pb-2 border-b border-slate-100 dark:border-slate-700">
+                    <i data-lucide="code-2" class="w-4 h-4 text-emerald-500"></i>
+                    <h2>Format Coding & URL</h2>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 font-mono">
+                    <button onclick="transformText('camel')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">camelCase</div>
+                        <div class="text-[11px] text-slate-400 font-sans">Variabel JavaScript/Java</div>
+                    </button>
+
+                    <button onclick="transformText('pascal')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">PascalCase</div>
+                        <div class="text-[11px] text-slate-400 font-sans">Nama Class / Komponen</div>
+                    </button>
+
+                    <button onclick="transformText('snake')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">snake_case</div>
+                        <div class="text-[11px] text-slate-400 font-sans">Variabel Python / Database</div>
+                    </button>
+
+                    <button onclick="transformText('constant')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">CONSTANT_CASE</div>
+                        <div class="text-[11px] text-slate-400 font-sans">Konstanta / Env Variable</div>
+                    </button>
+
+                    <button onclick="transformText('kebab')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">kebab-case / slug</div>
+                        <div class="text-[11px] text-slate-400 font-sans">URL Slug & Kelas CSS</div>
+                    </button>
+
+                    <button onclick="transformText('dot')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 dark:bg-slate-700/50 dark:hover:bg-emerald-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-emerald-600 dark:group-hover:text-emerald-400">dot.case</div>
+                        <div class="text-[11px] text-slate-400 font-sans">Properti / Konfigurasi</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category 3: Pembersihan & Utilitas Teks -->
+            <div class="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100 pb-2 border-b border-slate-100 dark:border-slate-700">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                    <h2>Pembersih & Utilitas</h2>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                    <button onclick="transformText('trimSpaces')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Rapikan Spasi Ganda</div>
+                        <div class="text-[11px] text-slate-400">Hapus spasi berlebih</div>
+                    </button>
+
+                    <button onclick="transformText('removeEmptyLines')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Hapus Baris Kosong</div>
+                        <div class="text-[11px] text-slate-400">Padatkan paragraf</div>
+                    </button>
+
+                    <button onclick="transformText('reverseText')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Balik Urutan Teks</div>
+                        <div class="text-[11px] text-slate-400">sket naturu kilaB</div>
+                    </button>
+
+                    <button onclick="transformText('sortLines')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Urutkan Baris (A-Z)</div>
+                        <div class="text-[11px] text-slate-400">Susun daftar alfabetis</div>
+                    </button>
+
+                    <button onclick="transformText('removeDuplicates')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Hapus Baris Duplikat</div>
+                        <div class="text-[11px] text-slate-400">Sisakan baris unik saja</div>
+                    </button>
+
+                    <button onclick="transformText('stripHtml')" class="conv-btn text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-700/50 dark:hover:bg-amber-900/30 border border-slate-200/80 dark:border-slate-600/80 hover:border-amber-300 dark:hover:border-amber-700 transition-all group">
+                        <div class="text-sm font-medium group-hover:text-amber-600 dark:group-hover:text-amber-400">Hapus Tag HTML</div>
+                        <div class="text-[11px] text-slate-400">Ambil teks murni saja</div>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p>Semua proses dilakukan langsung di browser Anda (100% Aman & Privat).</p>
+    </footer>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Referensi Elemen DOM
+        const textInput = document.getElementById('textInput');
+        const charCount = document.getElementById('charCount');
+        const charNoSpaceCount = document.getElementById('charNoSpaceCount');
+        const wordCount = document.getElementById('wordCount');
+        const sentenceCount = document.getElementById('sentenceCount');
+        const lineCount = document.getElementById('lineCount');
+        const activeModeBadge = document.getElementById('activeModeBadge');
+        
+        const undoBtn = document.getElementById('undoBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const sampleBtn = document.getElementById('sampleBtn');
+        const themeToggle = document.getElementById('themeToggle');
+
+        // Riwayat Undo
+        let historyStack = [];
+
+        // Manajemen Tema Gelap / Terang
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Fungsi Notifikasi Toast (Pengganti alert)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const bgColor = type === 'success' 
+                ? 'bg-slate-800 dark:bg-slate-700 text-white border-slate-700' 
+                : 'bg-rose-600 text-white border-rose-500';
+            const iconName = type === 'success' ? 'check-circle-2' : 'alert-circle';
+
+            toast.className = `flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgColor}`;
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // Pembaruan Statistik Real-time
+        function updateStats() {
+            const text = textInput.value;
+            
+            // Karakter
+            charCount.textContent = text.length.toLocaleString('id-ID');
+            charNoSpaceCount.textContent = text.replace(/\s/g, '').length.toLocaleString('id-ID');
+            
+            // Kata
+            const words = text.trim() === '' ? [] : text.trim().split(/\s+/);
+            wordCount.textContent = words.length.toLocaleString('id-ID');
+            
+            // Kalimat
+            const sentences = text.trim() === '' ? [] : text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            sentenceCount.textContent = sentences.length.toLocaleString('id-ID');
+            
+            // Baris
+            const lines = text === '' ? 0 : text.split(/\r\n|\r|\n/).length;
+            lineCount.textContent = lines.toLocaleString('id-ID');
+        }
+
+        textInput.addEventListener('input', updateStats);
+
+        // Simpan ke riwayat sebelum mengubah teks
+        function saveHistory() {
+            if (historyStack.length === 0 || historyStack[historyStack.length - 1] !== textInput.value) {
+                historyStack.push(textInput.value);
+                if (historyStack.length > 25) historyStack.shift();
+                undoBtn.disabled = false;
+            }
+        }
+
+        // Tombol Undo
+        undoBtn.addEventListener('click', () => {
+            if (historyStack.length > 0) {
+                textInput.value = historyStack.pop();
+                updateStats();
+                if (historyStack.length === 0) undoBtn.disabled = true;
+                activeModeBadge.textContent = 'Perubahan dibatalkan';
+                showToast('Teks dikembalikan ke keadaan sebelumnya');
+            }
+        });
+
+        // Helper pemecah kata untuk format pemrograman (camel, snake, kebab, dll)
+        function extractWords(str) {
+            return str
+                .replace(/([a-z])([A-Z])/g, '$1 $2') // Pisahkan camelCase yang sudah ada
+                .replace(/[^a-zA-Z0-9\u00C0-\u024F]+/g, ' ') // Ganti simbol/pemisah dengan spasi
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean);
+        }
+
+        // Fungsi Utama Pengubah Teks
+        function transformText(mode) {
+            const raw = textInput.value;
+            if (!raw.trim() && mode !== 'trimSpaces') {
+                showToast('Masukkan teks terlebih dahulu!', 'error');
+                textInput.focus();
+                return;
+            }
+
+            saveHistory();
+            let result = raw;
+            let modeLabel = '';
+
+            switch (mode) {
+                case 'upper':
+                    result = raw.toUpperCase();
+                    modeLabel = 'HURUF KAPITAL';
+                    break;
+
+                case 'lower':
+                    result = raw.toLowerCase();
+                    modeLabel = 'huruf kecil';
+                    break;
+
+                case 'sentence':
+                    result = raw.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w|\n\s*\w)/g, match => match.toUpperCase());
+                    modeLabel = 'Sentence case';
+                    break;
+
+                case 'title':
+                    result = raw.toLowerCase().replace(/(?:^|\s|-|\/)\S/g, match => match.toUpperCase());
+                    modeLabel = 'Title Case';
+                    break;
+
+                case 'alternating':
+                    let toggle = false;
+                    result = raw.split('').map(char => {
+                        if (/[a-zA-Z]/.test(char)) {
+                            toggle = !toggle;
+                            return toggle ? char.toLowerCase() : char.toUpperCase();
+                        }
+                        return char;
+                    }).join('');
+                    modeLabel = 'aLtErNaTiNg cAsE';
+                    break;
+
+                case 'inverse':
+                    result = raw.split('').map(char => {
+                        return char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase();
+                    }).join('');
+                    modeLabel = 'iNVERSE cASE';
+                    break;
+
+                case 'camel':
+                    result = raw.split('\n').map(line => {
+                        const words = extractWords(line);
+                        return words.map((w, idx) => {
+                            const low = w.toLowerCase();
+                            return idx === 0 ? low : low.charAt(0).toUpperCase() + low.slice(1);
+                        }).join('');
+                    }).join('\n');
+                    modeLabel = 'camelCase';
+                    break;
+
+                case 'pascal':
+                    result = raw.split('\n').map(line => {
+                        const words = extractWords(line);
+                        return words.map(w => {
+                            const low = w.toLowerCase();
+                            return low.charAt(0).toUpperCase() + low.slice(1);
+                        }).join('');
+                    }).join('\n');
+                    modeLabel = 'PascalCase';
+                    break;
+
+                case 'snake':
+                    result = raw.split('\n').map(line => {
+                        return extractWords(line).map(w => w.toLowerCase()).join('_');
+                    }).join('\n');
+                    modeLabel = 'snake_case';
+                    break;
+
+                case 'constant':
+                    result = raw.split('\n').map(line => {
+                        return extractWords(line).map(w => w.toUpperCase()).join('_');
+                    }).join('\n');
+                    modeLabel = 'CONSTANT_CASE';
+                    break;
+
+                case 'kebab':
+                    result = raw.split('\n').map(line => {
+                        return extractWords(line).map(w => w.toLowerCase()).join('-');
+                    }).join('\n');
+                    modeLabel = 'kebab-case';
+                    break;
+
+                case 'dot':
+                    result = raw.split('\n').map(line => {
+                        return extractWords(line).map(w => w.toLowerCase()).join('.');
+                    }).join('\n');
+                    modeLabel = 'dot.case';
+                    break;
+
+                case 'trimSpaces':
+                    result = raw.replace(/[ \t]+/g, ' ').replace(/^ +| +$/gm, '').trim();
+                    modeLabel = 'Spasi dirapikan';
+                    break;
+
+                case 'removeEmptyLines':
+                    result = raw.split(/\r?\n/).filter(line => line.trim() !== '').join('\n');
+                    modeLabel = 'Baris kosong dihapus';
+                    break;
+
+                case 'reverseText':
+                    result = Array.from(raw).reverse().join('');
+                    modeLabel = 'Teks dibalik';
+                    break;
+
+                case 'sortLines':
+                    result = raw.split(/\r?\n/).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' })).join('\n');
+                    modeLabel = 'Baris diurutkan (A-Z)';
+                    break;
+
+                case 'removeDuplicates':
+                    const lines = raw.split(/\r?\n/);
+                    result = [...new Set(lines)].join('\n');
+                    modeLabel = 'Baris duplikat dihapus';
+                    break;
+
+                case 'stripHtml':
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = raw;
+                    result = tempDiv.textContent || tempDiv.innerText || '';
+                    modeLabel = 'Tag HTML dibersihkan';
+                    break;
+            }
+
+            textInput.value = result;
+            activeModeBadge.textContent = `Format: ${modeLabel}`;
+            updateStats();
+            showToast(`Berhasil diubah ke ${modeLabel}`);
+        }
+
+        // Salin Teks ke Clipboard (menggunakan execCommand sesuai standar kompatibilitas iFrame)
+        copyBtn.addEventListener('click', () => {
+            if (!textInput.value) {
+                showToast('Tidak ada teks untuk disalin', 'error');
+                return;
+            }
+            textInput.select();
+            textInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Teks berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin teks', 'error');
+            }
+            window.getSelection().removeAllRanges();
+        });
+
+        // Unduh sebagai file .txt
+        downloadBtn.addEventListener('click', () => {
+            if (!textInput.value) {
+                showToast('Tidak ada teks untuk diunduh', 'error');
+                return;
+            }
+            const blob = new Blob([textInput.value], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `hasil-konversi-teks-${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File .txt sedang diunduh');
+        });
+
+        // Hapus Semua Teks
+        clearBtn.addEventListener('click', () => {
+            if (!textInput.value) return;
+            saveHistory();
+            textInput.value = '';
+            activeModeBadge.textContent = 'Teks dibersihkan';
+            updateStats();
+            textInput.focus();
+            showToast('Area teks dikosongkan');
+        });
+
+        // Isi Contoh Teks
+        sampleBtn.addEventListener('click', () => {
+            saveHistory();
+            textInput.value = "selamat datang di aplikasi pengubah format teks!\nini adalah contoh kalimat kedua untuk menguji berbagai fitur seperti HURUF KAPITAL, camelCase, snake_case, maupun pembersihan spasi   ganda.\n\nBaris ini bisa diurutkan atau dibersihkan dengan satu klik.";
+            activeModeBadge.textContent = 'Contoh teks dimuat';
+            updateStats();
+            showToast('Contoh teks berhasil dimuat');
+        });
+
+        // Inisialisasi awal
+        updateStats();
+    </script>
+</body>
+</html>
